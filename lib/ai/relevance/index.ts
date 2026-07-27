@@ -55,6 +55,7 @@ export {
   OpenAIReferenceTimeoutError,
   RelevanceProviderIdentityError,
 } from "./errors";
+export * from "./evaluation";
 export type {
   AiRelevanceAssessment,
   AssessmentPersistenceClient,
