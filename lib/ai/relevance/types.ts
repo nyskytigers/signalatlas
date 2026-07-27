@@ -5,7 +5,7 @@ import type {
   RelevanceWeights,
 } from "../../relevance";
 
-export type RelevanceProviderName = "nvidia";
+export type RelevanceProviderName = "nvidia" | "openai";
 
 export type ProviderDimensionScores = Record<RelevanceDimension, number>;
 
@@ -136,6 +136,7 @@ export interface RelevanceAssessmentProvider {
   readonly provider: RelevanceProviderName;
   readonly model: string;
   readonly version: string;
+  readonly promptVersion?: string;
 
   assess(
     input: RelevanceAssessmentInput,

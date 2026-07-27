@@ -3,6 +3,14 @@ export {
   createNvidiaRelevanceProvider,
   getNvidiaRelevanceConfig,
 } from "./providers/nvidia";
+export {
+  OPENAI_REFERENCE_EVALUATOR_LIMITS,
+  OPENAI_REFERENCE_EVALUATOR_PROFILE,
+  OPENAI_REFERENCE_EVALUATOR_PROMPT_VERSION,
+  OPENAI_REFERENCE_EVALUATOR_PROVIDER_VERSION,
+  createOpenAIReferenceEvaluatorProvider,
+  getOpenAIReferenceEvaluatorConfig,
+} from "./providers/openai";
 export { NVIDIA_RELEVANCE_PROMPT_VERSION, buildNvidiaRelevancePrompt } from "./prompt";
 export {
   normalizeAssessmentInput,
@@ -14,7 +22,17 @@ export {
   validateProviderAssessment,
   validateProviderJsonText,
 } from "./schema";
-export { assessSignalWithNvidia } from "./service";
+export {
+  assessSignalWithNvidia,
+  assessSignalWithOpenAIReference,
+  assessSignalWithProvider,
+} from "./service";
+export {
+  comparisonSummaryFor,
+  getSignalRelevanceComparison,
+  selectOpenAIReferenceCandidates,
+  taxonomyAgreementFor,
+} from "./comparison";
 export {
   NvidiaConfigurationError,
   NvidiaHttpError,
@@ -24,6 +42,18 @@ export {
   NvidiaRateLimitError,
   NvidiaSchemaValidationError,
   NvidiaTimeoutError,
+  OpenAIReferenceConfigurationError,
+  OpenAIReferenceDisabledError,
+  OpenAIReferenceAuthenticationError,
+  OpenAIReferenceAuthorizationError,
+  OpenAIReferenceEvaluatorError,
+  OpenAIReferenceHttpError,
+  OpenAIReferenceInvalidResponseError,
+  OpenAIReferenceModelUnavailableError,
+  OpenAIReferenceRateLimitError,
+  OpenAIReferenceSchemaValidationError,
+  OpenAIReferenceTimeoutError,
+  RelevanceProviderIdentityError,
 } from "./errors";
 export type {
   AiRelevanceAssessment,
@@ -38,6 +68,7 @@ export type {
   RelevanceAssessmentProvider,
   RelevanceAssessmentRequestOptions,
   SignalRelevanceAssessmentCreateInput,
+  RelevanceProviderName,
   StoredAssessmentRecord,
   StoredAiRelevanceAssessment,
 } from "./types";

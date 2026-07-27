@@ -157,7 +157,7 @@ export function normalizeProviderAssessment(
   const band: RelevanceBand = scoreToBand(finalScore);
 
   return {
-    provider: "nvidia",
+    provider: assessment.provider,
     model: assessment.model,
     providerVersion: assessment.providerVersion,
     promptVersion: assessment.promptVersion,
