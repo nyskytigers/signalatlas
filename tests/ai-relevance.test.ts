@@ -1,14 +1,28 @@
 import assert from "node:assert/strict";
 import {
   assessSignalWithNvidia,
+  assessSignalWithOpenAIReference,
   buildNvidiaRelevancePrompt,
+  createOpenAIReferenceEvaluatorProvider,
   createNvidiaRelevanceProvider,
+  getOpenAIReferenceEvaluatorConfig,
+  getSignalRelevanceComparison,
   getNvidiaRelevanceConfig,
   normalizeAssessmentInput,
   normalizeProviderAssessment,
   NvidiaConfigurationError,
   NvidiaProviderDisabledError,
   NvidiaSchemaValidationError,
+  OpenAIReferenceConfigurationError,
+  OpenAIReferenceDisabledError,
+  OpenAIReferenceAuthenticationError,
+  OpenAIReferenceHttpError,
+  OpenAIReferenceModelUnavailableError,
+  OpenAIReferenceInvalidResponseError,
+  RelevanceProviderIdentityError,
+  OpenAIReferenceSchemaValidationError,
+  selectOpenAIReferenceCandidates,
+  taxonomyAgreementFor,
   validateProviderAssessment,
   validateProviderJsonText,
   type AssessmentPersistenceClient,
@@ -89,6 +103,19 @@ function completion(content: string) {
   };
 }
 
+function responsesOutput(content: string, status = "completed") {
+  return {
+    status,
+    output: [
+      {
+        type: "message",
+        content: [{ type: "output_text", text: content }],
+      },
+    ],
+    usage: { input_tokens: 11, output_tokens: 22, total_tokens: 33 },
+  };
+}
+
 const input: RelevanceAssessmentInput = {
   signalId: "sig_1",
   title: "Underwater archaeology NeRF dataset",
@@ -121,6 +148,50 @@ test("enabled provider validates required configuration", () => {
         NVIDIA_API_KEY: "key",
       }),
     NvidiaConfigurationError
+  );
+});
+
+test("OpenAI reference evaluator is disabled by default and validates configuration", () => {
+  const provider = createOpenAIReferenceEvaluatorProvider({});
+  assert.equal(provider.model, "gpt-5.6-luna");
+  assert.rejects(() => provider.assess(input), OpenAIReferenceDisabledError);
+
+  assert.throws(
+    () =>
+      getOpenAIReferenceEvaluatorConfig({
+        OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      }),
+    OpenAIReferenceConfigurationError
+  );
+  assert.throws(
+    () =>
+      getOpenAIReferenceEvaluatorConfig({
+        OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+        OPENAI_API_KEY: "key",
+        OPENAI_REFERENCE_EVALUATOR_MODEL: " ",
+      }),
+    OpenAIReferenceConfigurationError
+  );
+  assert.throws(
+    () =>
+      getOpenAIReferenceEvaluatorConfig({
+        OPENAI_REFERENCE_EVALUATOR_TIMEOUT_MS: "99",
+      }),
+    OpenAIReferenceConfigurationError
+  );
+  assert.throws(
+    () =>
+      getOpenAIReferenceEvaluatorConfig({
+        OPENAI_REFERENCE_EVALUATOR_MAX_BATCH_SIZE: "11",
+      }),
+    OpenAIReferenceConfigurationError
+  );
+  assert.throws(
+    () =>
+      getOpenAIReferenceEvaluatorConfig({
+        OPENAI_REFERENCE_EVALUATOR_CONFIDENCE_THRESHOLD: "1.1",
+      }),
+    OpenAIReferenceConfigurationError
   );
 });
 
@@ -163,6 +234,18 @@ test("prompt includes version, dimensions, bounded input, and JSON-only instruct
 
 test("valid provider response passes schema validation", () => {
   const result = validateProviderAssessment(validProviderAssessment());
+  assert.equal(result.ok, true);
+});
+
+test("shared provider schema validates OpenAI reference assessments", () => {
+  const result = validateProviderAssessment(
+    validProviderAssessment({
+      provider: "openai",
+      model: "gpt-5.6-luna",
+    }),
+    { expectedProvider: "openai" }
+  );
+
   assert.equal(result.ok, true);
 });
 
@@ -260,6 +343,252 @@ test("successful network response returns validated metadata", async () => {
   assert.equal(result.requestMetadata.providerRequestId, "request_1");
   assert.equal(result.requestMetadata.tokenUsage?.totalTokens, 30);
   assert.ok(result.rawResponse);
+});
+
+test("OpenAI reference evaluator sends Responses API structured output request", async () => {
+  let requestUrl = "";
+  let requestBody: Record<string, unknown> = {};
+  const provider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "0",
+    },
+    {
+      fetch: async (url, init) => {
+        requestUrl = url;
+        requestBody = JSON.parse(init.body) as Record<string, unknown>;
+        return response(
+          responsesOutput(
+            validResponseText({
+              provider: "openai",
+              model: "gpt-5.6-luna",
+            })
+          ),
+          200,
+          { "x-request-id": "request_openai_1" }
+        );
+      },
+    }
+  );
+
+  const result = await provider.assess(input);
+
+  assert.equal(requestUrl, "https://api.openai.com/v1/responses");
+  assert.equal(requestBody.model, "gpt-5.6-luna");
+  assert.equal(requestBody.store, false);
+  assert.equal("temperature" in requestBody, false);
+  assert.equal(
+    (requestBody.text as { format?: { type?: string; strict?: boolean } }).format?.type,
+    "json_schema"
+  );
+  assert.equal(
+    (requestBody.text as { format?: { type?: string; strict?: boolean } }).format?.strict,
+    true
+  );
+  assert.equal(result.assessment.provider, "openai");
+  assert.equal(result.requestMetadata.providerRequestId, "request_openai_1");
+  assert.equal(result.requestMetadata.tokenUsage?.totalTokens, 33);
+  const requestInput = (requestBody.input as Array<{ content: Array<{ text: string }> }>)[1].content[0]
+    .text;
+  assert.equal(requestInput.includes("do-not-send"), false);
+  assert.equal(requestInput.includes("nvidiaAssessment"), false);
+  assert.equal(requestInput.includes("openaiAssessment"), false);
+});
+
+test("OpenAI reference evaluator rejects schema failures without retrying", async () => {
+  let calls = 0;
+  const provider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "2",
+    },
+    {
+      fetch: async () => {
+        calls += 1;
+        return response(responsesOutput(validResponseText({ provider: "nvidia" })));
+      },
+    }
+  );
+
+  await assert.rejects(() => provider.assess(input), OpenAIReferenceSchemaValidationError);
+  assert.equal(calls, 1);
+});
+
+test("OpenAI reference evaluator normalizes incomplete and refusal responses", async () => {
+  const incompleteProvider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "0",
+    },
+    {
+      fetch: async () => response(responsesOutput("{}", "incomplete")),
+    }
+  );
+
+  await assert.rejects(() => incompleteProvider.assess(input), /incomplete/);
+
+  const refusalProvider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "0",
+    },
+    {
+      fetch: async () =>
+        response({
+          status: "completed",
+          output: [{ type: "message", content: [{ type: "refusal", refusal: "no" }] }],
+        }),
+    }
+  );
+
+  await assert.rejects(() => refusalProvider.assess(input), /refused/);
+});
+
+test("OpenAI authentication and model errors are distinct and never retried", async () => {
+  let unauthorizedCalls = 0;
+  const unauthorizedProvider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "2",
+    },
+    {
+      fetch: async () => {
+        unauthorizedCalls += 1;
+        return response({ error: { code: "invalid_api_key" } }, 401);
+      },
+    }
+  );
+
+  await assert.rejects(() => unauthorizedProvider.assess(input), OpenAIReferenceAuthenticationError);
+  assert.equal(unauthorizedCalls, 1);
+
+  const unavailableProvider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "1",
+    },
+    {
+      fetch: async () => response({ error: { code: "model_not_found" } }, 404),
+    }
+  );
+
+  await assert.rejects(() => unavailableProvider.assess(input), OpenAIReferenceModelUnavailableError);
+});
+
+test("OpenAI HTTP 400 retains only allowlisted sanitized diagnostics", async () => {
+  const provider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "0",
+    },
+    {
+      fetch: async () =>
+        response(
+          {
+            error: {
+              type: "invalid_request_error",
+              code: "unsupported_parameter",
+              param: "temperature",
+              message: "Unsupported parameter: temperature.",
+              requestBody: "must-not-be-retained",
+              authorization: "Bearer must-not-be-retained",
+            },
+            normalizedSignal: "must-not-be-retained",
+            databaseUrl: "must-not-be-retained",
+          },
+          400,
+          {
+            "x-request-id": "request_openai_400",
+            authorization: "Bearer must-not-be-retained",
+            "x-extra": "must-not-be-retained",
+          }
+        ),
+    }
+  );
+
+  await assert.rejects(
+    () => provider.assess(input),
+    (error: unknown) => {
+      assert.ok(error instanceof OpenAIReferenceHttpError);
+      assert.deepEqual(error.httpMetadata, {
+        status: 400,
+        error: {
+          type: "invalid_request_error",
+          code: "unsupported_parameter",
+          param: "temperature",
+          message: "Unsupported parameter: temperature.",
+        },
+        requestId: "request_openai_400",
+      });
+      assert.equal(JSON.stringify(error.httpMetadata).includes("must-not-be-retained"), false);
+      return true;
+    }
+  );
+});
+
+test("OpenAI malformed, empty, and unexpected Responses output is rejected without retrying", async () => {
+  for (const body of [
+    { status: "completed", output: [] },
+    { status: "completed", output: [{ type: "reasoning", content: [] }] },
+    { status: "completed", output_text: validResponseText({ provider: "openai" }) },
+  ]) {
+    let calls = 0;
+    const provider = createOpenAIReferenceEvaluatorProvider(
+      {
+        OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+        OPENAI_API_KEY: "secret",
+        OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+        OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "2",
+      },
+      {
+        fetch: async () => {
+          calls += 1;
+          return response(body);
+        },
+      }
+    );
+
+    await assert.rejects(() => provider.assess(input), OpenAIReferenceInvalidResponseError);
+    assert.equal(calls, 1);
+  }
+});
+
+test("OpenAI retry count is bounded for transient responses", async () => {
+  let calls = 0;
+  const provider = createOpenAIReferenceEvaluatorProvider(
+    {
+      OPENAI_REFERENCE_EVALUATOR_ENABLED: "true",
+      OPENAI_API_KEY: "secret",
+      OPENAI_REFERENCE_EVALUATOR_MODEL: "gpt-5.6-luna",
+      OPENAI_REFERENCE_EVALUATOR_MAX_RETRIES: "1",
+    },
+    {
+      fetch: async () => {
+        calls += 1;
+        return calls === 1
+          ? response({ error: { code: "server_error" } }, 500)
+          : response(responsesOutput(validResponseText({ provider: "openai" })));
+      },
+    }
+  );
+
+  const result = await provider.assess(input);
+  assert.equal(calls, 2);
+  assert.equal(result.requestMetadata.retryCount, 1);
 });
 
 test("network retries 429 and 500 but not 401", async () => {
@@ -451,11 +780,33 @@ function mockProvider(result: ProviderRelevanceAssessment = validProviderAssessm
     provider: "nvidia",
     model: "model",
     version: "1.0.0",
+    promptVersion: "1.0.0",
     async assess() {
       return {
         assessment: result,
         rawResponse: { redacted: true },
         requestMetadata: { durationMs: 5, retryCount: 0, providerRequestId: "request_1" },
+      };
+    },
+  };
+}
+
+function mockOpenAIProvider(
+  result: ProviderRelevanceAssessment = validProviderAssessment({
+    provider: "openai",
+    model: "gpt-5.6-luna",
+  })
+): RelevanceAssessmentProvider {
+  return {
+    provider: "openai",
+    model: "gpt-5.6-luna",
+    version: "1.0.0",
+    promptVersion: "1.0.0",
+    async assess() {
+      return {
+        assessment: result,
+        rawResponse: null,
+        requestMetadata: { durationMs: 7, retryCount: 0, tokenUsage: { totalTokens: 33 } },
       };
     },
   };
@@ -481,6 +832,21 @@ test("successful assessment is stored without overwriting previous assessments",
   assert.equal(creates[0].providerVersion, "1.0.0");
 });
 
+test("OpenAI reference assessment is stored append-only with OpenAI provider metadata", async () => {
+  const { client, creates } = mockClient();
+  const result = await assessSignalWithOpenAIReference("sig_1", {
+    client,
+    provider: mockOpenAIProvider(),
+  });
+
+  assert.equal(result.status, "success");
+  assert.equal(result.provider, "openai");
+  assert.equal(creates.length, 1);
+  assert.equal(creates[0].provider, "openai");
+  assert.equal(creates[0].model, "gpt-5.6-luna");
+  assert.equal(creates[0].rawResponseJson, null);
+});
+
 test("failure assessment is stored and unknown Signal ID fails", async () => {
   const { client, creates } = mockClient();
   const provider: RelevanceAssessmentProvider = {
@@ -500,6 +866,339 @@ test("failure assessment is stored and unknown Signal ID fails", async () => {
   await assert.rejects(() =>
     assessSignalWithNvidia("missing", { client: mockClient(false).client, provider })
   );
+});
+
+test("OpenAI failures persist an append-only failed row without altering NVIDIA rows", async () => {
+  const { client, creates } = mockClient();
+  const provider: RelevanceAssessmentProvider = {
+    provider: "openai",
+    model: "gpt-5.6-luna",
+    version: "1.0.0",
+    promptVersion: "1.0.0",
+    async assess() {
+      throw new OpenAIReferenceAuthenticationError();
+    },
+  };
+
+  await assert.rejects(() => assessSignalWithOpenAIReference("sig_1", { client, provider }));
+  assert.equal(creates.length, 1);
+  assert.equal(creates[0].provider, "openai");
+  assert.equal(creates[0].status, "failed");
+  assert.equal(creates[0].errorCode, "authentication_error");
+});
+
+test("provider identity mismatches cannot persist cross-provider successes", async () => {
+  const { client, creates } = mockClient();
+  const mismatchedProvider = mockProvider(
+    validProviderAssessment({ provider: "openai", model: "gpt-5.6-luna" })
+  );
+
+  await assert.rejects(
+    () => assessSignalWithNvidia("sig_1", { client, provider: mismatchedProvider }),
+    RelevanceProviderIdentityError
+  );
+  assert.equal(creates.length, 1);
+  assert.equal(creates[0].provider, "nvidia");
+  assert.equal(creates[0].status, "failed");
+
+  const { client: secondClient, creates: secondCreates } = mockClient();
+  await assert.rejects(
+    () => assessSignalWithNvidia("sig_1", { client: secondClient, provider: mockOpenAIProvider() }),
+    RelevanceProviderIdentityError
+  );
+  assert.equal(secondCreates.length, 0);
+});
+
+test("comparison service returns deterministic, NVIDIA, and OpenAI score deltas", async () => {
+  const signal = {
+    id: "sig_1",
+    title: "Underwater archaeology NeRF dataset",
+    summary: "Dataset with repository.",
+    canonicalUrl: "https://example.com/signal",
+    signalType: "DATASET",
+    sourceName: "OpenHeritage3D",
+    publishedAt: new Date("2026-06-01T00:00:00.000Z"),
+    technologies: ["NeRF"],
+    organizations: ["OpenHeritage3D"],
+    researchers: ["Ada Researcher"],
+    domains: ["marine archaeology"],
+    keywords: ["dataset"],
+    raw: { safe: true },
+  };
+  const records = [
+    {
+      id: "assessment_openai",
+      signalId: "sig_1",
+      assessmentType: "ai",
+      provider: "openai",
+      model: "gpt-5.6-luna",
+      providerVersion: "1.0.0",
+      promptVersion: "1.0.0",
+      scoringVersion: "1.0.0",
+      dimensionsJson: validDimensions,
+      domainsJson: ["marineArchaeology"],
+      technologiesJson: ["NeRF"],
+      explanation: "reference",
+      providerConfidence: 0.8,
+      normalizedConfidence: 0.7,
+      finalScore: 65,
+      band: "MEDIUM",
+      rawResponseJson: null,
+      requestMetadataJson: null,
+      status: "success",
+      errorCode: null,
+      errorMessage: null,
+      createdAt: new Date("2026-07-02T00:00:00.000Z"),
+    },
+    {
+      id: "assessment_nvidia",
+      signalId: "sig_1",
+      assessmentType: "ai",
+      provider: "nvidia",
+      model: "nvidia-model",
+      providerVersion: "1.0.0",
+      promptVersion: "1.0.0",
+      scoringVersion: "1.0.0",
+      dimensionsJson: validDimensions,
+      domainsJson: ["marineArchaeology"],
+      technologiesJson: ["NeRF"],
+      explanation: "nvidia",
+      providerConfidence: 0.9,
+      normalizedConfidence: 0.6,
+      finalScore: 60,
+      band: "MEDIUM",
+      rawResponseJson: null,
+      requestMetadataJson: null,
+      status: "success",
+      errorCode: null,
+      errorMessage: null,
+      createdAt: new Date("2026-07-01T00:00:00.000Z"),
+    },
+  ];
+  const client = {
+    signal: {
+      async findUnique() {
+        return signal;
+      },
+      async findMany() {
+        return [];
+      },
+    },
+    signalRelevanceAssessment: {
+      async create() {
+        throw new Error("not used");
+      },
+      async findMany() {
+        return records;
+      },
+    },
+  };
+
+  const comparison = await getSignalRelevanceComparison("sig_1", client as never);
+
+  assert.equal(comparison.nvidia?.finalScore, 60);
+  assert.equal(comparison.openai?.finalScore, 65);
+  assert.equal(comparison.deltas.openaiVsNvidia, 5);
+  assert.equal(
+    comparison.deltas.nvidiaVsDeterministic,
+    60 - comparison.deterministic.finalScore
+  );
+  assert.equal(comparison.human, null);
+  assert.equal(comparison.taxonomyAgreement.openaiVsNvidia, "full");
+});
+
+test("OpenAI reference candidate selector uses latest low-confidence NVIDIA assessment and caps limit", async () => {
+  const rows = [
+    {
+      id: "sig_low",
+      title: "Low confidence signal",
+      summary: null,
+      canonicalUrl: "https://example.com/low",
+      signalType: "PAPER",
+      sourceName: null,
+      publishedAt: null,
+      technologies: [],
+      organizations: [],
+      researchers: [],
+      domains: [],
+      keywords: [],
+      raw: null,
+      relevanceAssessments: [
+        {
+          id: "assessment_low",
+          signalId: "sig_low",
+          provider: "nvidia",
+          model: "model",
+          providerVersion: "1.0.0",
+          promptVersion: "1.0.0",
+          scoringVersion: "1.0.0",
+          dimensionsJson: validDimensions,
+          domainsJson: [],
+          technologiesJson: [],
+          explanation: null,
+          providerConfidence: 0.5,
+          normalizedConfidence: 0.4,
+          finalScore: 40,
+          band: "LOW",
+          status: "success",
+          errorCode: null,
+          errorMessage: null,
+          createdAt: new Date(),
+        },
+      ],
+    },
+    {
+      id: "sig_high",
+      title: "High confidence signal",
+      summary: null,
+      canonicalUrl: "https://example.com/high",
+      signalType: "PAPER",
+      sourceName: null,
+      publishedAt: null,
+      technologies: [],
+      organizations: [],
+      researchers: [],
+      domains: [],
+      keywords: [],
+      raw: null,
+      relevanceAssessments: [
+        {
+          id: "assessment_high",
+          signalId: "sig_high",
+          provider: "nvidia",
+          model: "model",
+          providerVersion: "1.0.0",
+          promptVersion: "1.0.0",
+          scoringVersion: "1.0.0",
+          dimensionsJson: validDimensions,
+          domainsJson: [],
+          technologiesJson: [],
+          explanation: null,
+          providerConfidence: 0.9,
+          normalizedConfidence: 0.9,
+          finalScore: 90,
+          band: "HIGH",
+          status: "success",
+          errorCode: null,
+          errorMessage: null,
+          createdAt: new Date(),
+        },
+      ],
+    },
+  ];
+  const client = {
+    signal: {
+      async findUnique() {
+        return null;
+      },
+      async findMany(args: { take: number; orderBy: unknown }) {
+        assert.equal(args.take, 50);
+        assert.deepEqual(args.orderBy, [{ updatedAt: "desc" }, { id: "asc" }]);
+        return rows;
+      },
+    },
+    signalRelevanceAssessment: {
+      async create() {
+        throw new Error("not used");
+      },
+      async findMany() {
+        return [];
+      },
+    },
+  };
+
+  const candidates = await selectOpenAIReferenceCandidates({
+    limit: 50,
+    confidenceThreshold: 0.65,
+    client: client as never,
+  });
+
+  assert.deepEqual(candidates, [
+    {
+      signalId: "sig_low",
+      title: "Low confidence signal",
+      nvidiaAssessmentId: "assessment_low",
+      nvidiaNormalizedConfidence: 0.4,
+    },
+  ]);
+});
+
+test("candidate selection only uses the latest successful NVIDIA assessment", async () => {
+  const rows = [
+    {
+      id: "sig_latest_high",
+      title: "Latest NVIDIA is high confidence",
+      relevanceAssessments: [
+        {
+          id: "nvidia_latest_high",
+          signalId: "sig_latest_high",
+          provider: "nvidia",
+          normalizedConfidence: 0.9,
+        },
+      ],
+    },
+    {
+      id: "sig_latest_low",
+      title: "Latest NVIDIA is low confidence",
+      relevanceAssessments: [
+        {
+          id: "nvidia_latest_low",
+          signalId: "sig_latest_low",
+          provider: "nvidia",
+          normalizedConfidence: 0.3,
+        },
+      ],
+    },
+  ];
+  let providerCalls = 0;
+  const client = {
+    signal: {
+      async findUnique() {
+        return null;
+      },
+      async findMany() {
+        return rows;
+      },
+    },
+    signalRelevanceAssessment: {
+      async create() {
+        providerCalls += 1;
+        throw new Error("not used");
+      },
+      async findMany() {
+        providerCalls += 1;
+        throw new Error("not used");
+      },
+    },
+  };
+
+  const candidates = await selectOpenAIReferenceCandidates({
+    limit: 2,
+    confidenceThreshold: 0.65,
+    client: client as never,
+  });
+
+  assert.deepEqual(candidates.map((candidate) => candidate.signalId), ["sig_latest_low"]);
+  assert.equal(providerCalls, 0);
+  await assert.rejects(
+    () => selectOpenAIReferenceCandidates({ limit: Number.NaN, client: client as never }),
+    /positive integer/
+  );
+});
+
+test("taxonomy agreement distinguishes full, partial, none, unavailable, and empty sets", () => {
+  const marine = { domains: ["marineArchaeology"], technologies: ["NeRF"] };
+  assert.equal(taxonomyAgreementFor(marine, marine), "full");
+  assert.equal(
+    taxonomyAgreementFor(marine, { domains: ["marineArchaeology"], technologies: ["sonar"] }),
+    "partial"
+  );
+  assert.equal(
+    taxonomyAgreementFor(marine, { domains: ["conservation"], technologies: ["sonar"] }),
+    "none"
+  );
+  assert.equal(taxonomyAgreementFor(marine, null), "unavailable");
+  assert.equal(taxonomyAgreementFor({ domains: [], technologies: [] }, { domains: [], technologies: [] }), "full");
 });
 
 async function run() {

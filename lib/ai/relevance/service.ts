@@ -5,8 +5,9 @@ import {
   RELEVANCE_DIMENSIONS,
   type RelevanceDimension,
 } from "../../relevance";
-import { createNvidiaRelevanceProvider, NVIDIA_RELEVANCE_PROVIDER_VERSION } from "./providers/nvidia";
-import { NVIDIA_RELEVANCE_PROMPT_VERSION } from "./prompt";
+import { createNvidiaRelevanceProvider } from "./providers/nvidia";
+import { createOpenAIReferenceEvaluatorProvider } from "./providers/openai";
+import { RelevanceProviderIdentityError } from "./errors";
 import { normalizeProviderAssessment } from "./normalize";
 import type {
   AiRelevanceAssessment,
@@ -129,8 +130,8 @@ function failureData(
     assessmentType: "ai",
     provider: provider.provider,
     model: provider.model,
-    providerVersion: provider.version || NVIDIA_RELEVANCE_PROVIDER_VERSION,
-    promptVersion: NVIDIA_RELEVANCE_PROMPT_VERSION,
+    providerVersion: provider.version || "unknown",
+    promptVersion: provider.promptVersion ?? "unknown",
     scoringVersion: DETERMINISTIC_RELEVANCE_VERSION,
     dimensionsJson: Object.fromEntries(RELEVANCE_DIMENSIONS.map((dimension) => [dimension, 0])),
     domainsJson: [],
@@ -165,7 +166,7 @@ function storedFrom(record: StoredAssessmentRecord): StoredAiRelevanceAssessment
   return {
     id: record.id,
     signalId: record.signalId,
-    provider: "nvidia",
+    provider: record.provider as StoredAiRelevanceAssessment["provider"],
     model: record.model,
     providerVersion: record.providerVersion,
     promptVersion: record.promptVersion,
@@ -195,12 +196,12 @@ function storedFrom(record: StoredAssessmentRecord): StoredAiRelevanceAssessment
   };
 }
 
-export async function assessSignalWithNvidia(
+export async function assessSignalWithProvider(
   signalId: string,
-  options: AssessSignalOptions = {}
+  options: AssessSignalOptions & { provider: RelevanceAssessmentProvider }
 ): Promise<StoredAiRelevanceAssessment> {
   const client = options.client ?? (prisma as unknown as AssessmentPersistenceClient);
-  const provider = options.provider ?? createNvidiaRelevanceProvider();
+  const provider = options.provider;
   const signal = await client.signal.findUnique({
     where: { id: signalId },
     select: {
@@ -224,6 +225,11 @@ export async function assessSignalWithNvidia(
 
   try {
     const providerResult = await provider.assess(providerInputFromSignal(signal), options);
+    if (providerResult.assessment.provider !== provider.provider) {
+      throw new RelevanceProviderIdentityError(
+        `Provider result identity ${providerResult.assessment.provider} did not match ${provider.provider}.`
+      );
+    }
     const normalized = normalizeProviderAssessment(providerResult.assessment, {
       weights: options.weights,
     });
@@ -246,4 +252,34 @@ export async function assessSignalWithNvidia(
       assessmentRecord: storedFrom(record),
     });
   }
+}
+
+export async function assessSignalWithNvidia(
+  signalId: string,
+  options: AssessSignalOptions = {}
+): Promise<StoredAiRelevanceAssessment> {
+  const provider = options.provider ?? createNvidiaRelevanceProvider();
+  if (provider.provider !== "nvidia") {
+    throw new RelevanceProviderIdentityError("assessSignalWithNvidia requires an NVIDIA provider.");
+  }
+  return assessSignalWithProvider(signalId, {
+    ...options,
+    provider,
+  });
+}
+
+export async function assessSignalWithOpenAIReference(
+  signalId: string,
+  options: AssessSignalOptions = {}
+): Promise<StoredAiRelevanceAssessment> {
+  const provider = options.provider ?? createOpenAIReferenceEvaluatorProvider();
+  if (provider.provider !== "openai") {
+    throw new RelevanceProviderIdentityError(
+      "assessSignalWithOpenAIReference requires an OpenAI provider."
+    );
+  }
+  return assessSignalWithProvider(signalId, {
+    ...options,
+    provider,
+  });
 }

@@ -158,6 +158,7 @@ export function createNvidiaRelevanceProvider(
     provider: "nvidia",
     model: config.model ?? "disabled",
     version: NVIDIA_RELEVANCE_PROVIDER_VERSION,
+    promptVersion: NVIDIA_RELEVANCE_PROMPT_VERSION,
 
     async assess(
       input: RelevanceAssessmentInput,

@@ -6,6 +6,7 @@ import type {
   ProviderDomainAssessment,
   ProviderRelevanceAssessment,
   ProviderTechnologyAssessment,
+  RelevanceProviderName,
 } from "./types";
 
 const PROVIDER_KEYS = [
@@ -218,9 +219,13 @@ function parseDimensionExplanations(value: unknown, issues: string[]) {
   );
 }
 
-export function validateProviderAssessment(value: unknown): ValidationResult<ProviderRelevanceAssessment> {
+export function validateProviderAssessment(
+  value: unknown,
+  options: { expectedProvider?: RelevanceProviderName } = {}
+): ValidationResult<ProviderRelevanceAssessment> {
   const issues: string[] = [];
   const warnings: string[] = [];
+  const expectedProvider = options.expectedProvider ?? "nvidia";
 
   if (!isRecord(value)) return { ok: false, issues: ["Provider response must be an object."] };
 
@@ -228,10 +233,10 @@ export function validateProviderAssessment(value: unknown): ValidationResult<Pro
   if (extra.length) issues.push(`response has unknown fields: ${extra.join(", ")}.`);
 
   const provider = normalizedString(value.provider, "provider", issues, 20);
-  if (provider !== "nvidia") issues.push("provider must be nvidia.");
+  if (provider !== expectedProvider) issues.push(`provider must be ${expectedProvider}.`);
 
   const assessment: ProviderRelevanceAssessment = {
-    provider: "nvidia",
+    provider: expectedProvider,
     model: normalizedString(value.model, "model", issues, 160),
     providerVersion: normalizedString(value.providerVersion, "providerVersion", issues, 80),
     promptVersion: normalizedString(value.promptVersion, "promptVersion", issues, 80),
