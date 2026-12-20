@@ -1,5 +1,7 @@
+-- CreateExtension
 CREATE EXTENSION IF NOT EXISTS vector;
 
+-- CreateTable
 CREATE TABLE "SignalEmbedding" (
     "id" TEXT NOT NULL,
     "signalId" TEXT NOT NULL,
@@ -17,19 +19,22 @@ CREATE TABLE "SignalEmbedding" (
     "metadataJson" JSONB,
     "embedding" vector(1024),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "SignalEmbedding_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "SignalEmbedding_signalId_provider_model_embeddingVersion_key"
-ON "SignalEmbedding"("signalId", "provider", "model", "embeddingVersion");
-
+-- CreateIndex
 CREATE INDEX "SignalEmbedding_signalId_idx" ON "SignalEmbedding"("signalId");
-CREATE INDEX "SignalEmbedding_provider_model_embeddingVersion_idx"
-ON "SignalEmbedding"("provider", "model", "embeddingVersion");
+
+-- CreateIndex
+CREATE INDEX "SignalEmbedding_provider_model_embeddingVersion_idx" ON "SignalEmbedding"("provider", "model", "embeddingVersion");
+
+-- CreateIndex
 CREATE INDEX "SignalEmbedding_status_idx" ON "SignalEmbedding"("status");
 
-ALTER TABLE "SignalEmbedding"
-ADD CONSTRAINT "SignalEmbedding_signalId_fkey"
-FOREIGN KEY ("signalId") REFERENCES "Signal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+-- CreateIndex
+CREATE UNIQUE INDEX "SignalEmbedding_signalId_provider_model_embeddingVersion_key" ON "SignalEmbedding"("signalId", "provider", "model", "embeddingVersion");
+
+-- AddForeignKey
+ALTER TABLE "SignalEmbedding" ADD CONSTRAINT "SignalEmbedding_signalId_fkey" FOREIGN KEY ("signalId") REFERENCES "Signal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
