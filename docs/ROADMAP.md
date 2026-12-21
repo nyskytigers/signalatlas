@@ -6,7 +6,7 @@
 
 SignalAtlas is evolving from a marine intelligence aggregator into a configurable personal academic research intelligence platform. Its purpose is to discover credible scholarship, organize reading, support critical inquiry, and connect research concepts without presenting AI interpretations as established facts.
 
-The active subjects are defined in the companion `SignalAtlas_Research_Profile.md`. The evergreen project instructions govern development and safety. This roadmap governs priorities and sequencing; it does not authorize implementation or release operations by itself.
+The active subjects are defined in the companion `docs/RESEARCH_PROFILE.md`. The evergreen project instructions govern development and safety. This roadmap governs priorities and sequencing; it does not authorize implementation or release operations by itself.
 
 ## **2\. Starting baseline**
 
@@ -20,10 +20,10 @@ Retain Next.js, TypeScript, Prisma/PostgreSQL, pgvector, existing ingestion and 
 
 ## **3\. Phase 4.7 — Baseline verification (first gate)**
 
-* Inspect AGENTS.md, repository state, branches, tags, schema, migrations, test scripts and deployment configuration.  
-* Verify completed milestones and identify unfinished changes; preserve unrelated work.  
-* Reproduce the reported migration-history issue using an isolated empty PostgreSQL database with pgvector support. Never reset production or modify applied migration history casually.  
-* Establish a reproducible lint, type-check, test and build baseline; document existing failures separately from regressions.  
+* Inspect AGENTS.md, repository state, branches, tags, schema, migrations, test scripts and deployment configuration.
+* Verify completed milestones and identify unfinished changes; preserve unrelated work.
+* Reproduce the reported migration-history issue using an isolated empty PostgreSQL database with pgvector support. Never reset production or modify applied migration history casually.
+* Establish a reproducible lint, type-check, test and build baseline; document existing failures separately from regressions.
 * Record the verified commit, database safety checks and remaining blockers.
 
 **Exit gate:** baseline documented; migration path proven safe or explicitly blocked; user approves the next scope.
@@ -56,35 +56,35 @@ Provide an overview, searchable signal feed, domain/source/type filters, source 
 
 ## **5\. Phase 6 — Humanities sources and relevance calibration**
 
-* 6.1: Audit source coverage, licensing, API permissions, quotas and metadata quality. Evaluate PhilPapers, Stanford Encyclopedia of Philosophy, PubMed and DOAJ; do not assume programmatic access.  
-* 6.2: Integrate approved sources individually with fixtures, provenance and rate limits. Support manual entry for books, reference works and inaccessible sources.  
-* 6.3: Expand a human-labeled evaluation set with positive, negative, ambiguous and cross-domain examples. Compare deterministic, semantic and hybrid retrieval; measure precision at K, recall on the labeled set, and ranking quality where labels permit.  
+* 6.1: Audit source coverage, licensing, API permissions, quotas and metadata quality. Evaluate PhilPapers, Stanford Encyclopedia of Philosophy, PubMed and DOAJ; do not assume programmatic access.
+* 6.2: Integrate approved sources individually with fixtures, provenance and rate limits. Support manual entry for books, reference works and inaccessible sources.
+* 6.3: Expand a human-labeled evaluation set with positive, negative, ambiguous and cross-domain examples. Compare deterministic, semantic and hybrid retrieval; measure precision at K, recall on the labeled set, and ranking quality where labels permit.
 * 6.4: Tune relevance thresholds and weights, document limitations, and test cost and fallback behavior. Keep paid evaluators optional and explicitly approved.
 
 **Exit gate:** source access documented; approved adapters tested; relevance results reproducible and reviewed; no unsupported claims of scholarly quality.
 
 ## **6\. Phase 7 — Reading library and research notes**
 
-* 7.1: Saved items, reading status (to read, reading, completed, archived), collections and tags.  
-* 7.2: Private structured notes with central question, argument, concepts, evidence, counterarguments, source locators and further questions.  
-* 7.3: Human-reviewed AI-assisted summaries, clearly separated from original material and personal reflections. Do not infer full-text findings from abstracts alone.  
+* 7.1: Saved items, reading status (to read, reading, completed, archived), collections and tags.
+* 7.2: Private structured notes with central question, argument, concepts, evidence, counterarguments, source locators and further questions.
+* 7.3: Human-reviewed AI-assisted summaries, clearly separated from original material and personal reflections. Do not infer full-text findings from abstracts alone.
 * 7.4: Export notes and citations in practical formats; enforce ownership and access controls before exposing private data.
 
 **Exit gate:** a user can save, annotate, retrieve and export a source; notes remain private; provenance and reading status survive updates.
 
 ## **7\. Phase 8 — Research briefs and scheduled collection**
 
-* 8.1: Opt-in ingestion scheduling with bounded retries, idempotency, logs, failure isolation and cost limits.  
-* 8.2: Daily/weekly research briefs with source links, novelty context, uncertainty and explicit separation of evidence and AI interpretation.  
-* 8.3: Optional research questions aligned with the Tuesday–Saturday study routine; rotate domains without forcing unrelated connections.  
+* 8.1: Opt-in ingestion scheduling with bounded retries, idempotency, logs, failure isolation and cost limits.
+* 8.2: Daily/weekly research briefs with source links, novelty context, uncertainty and explicit separation of evidence and AI interpretation.
+* 8.3: Optional research questions aligned with the Tuesday–Saturday study routine; rotate domains without forcing unrelated connections.
 * 8.4: Review queue, pause controls and operational monitoring. No automatic external publishing.
 
 **Exit gate:** scheduled runs are observable, bounded and recoverable; briefs cite traceable sources; user can disable automation.
 
 ## **8\. Phase 9 — Thinkers and concept relationships**
 
-* 9.1: Author/thinker identity resolution and curated concept records; distinguish people with similar names.  
-* 9.2: Evidence-backed relationships between works, thinkers, concepts and domains. Record relationship type, source and confidence; distinguish documented influence from proposed comparison.  
+* 9.1: Author/thinker identity resolution and curated concept records; distinguish people with similar names.
+* 9.2: Evidence-backed relationships between works, thinkers, concepts and domains. Record relationship type, source and confidence; distinguish documented influence from proposed comparison.
 * 9.3: Simple relationship exploration and research trails; consider graph visualization only after the underlying data proves useful.
 
 **Exit gate:** relationships are traceable and editable; unsupported connections are labeled as hypotheses; interface supports meaningful exploration.
@@ -96,4 +96,3 @@ Defer the Korean Ancient Shipwreck Atlas, expedition tracking, advanced graph vi
 For every milestone: inspect → plan → approve → implement on a feature branch → test → review → obtain release authorization → commit/merge/tag/push as authorized. Record changed files, exact checks, known limitations and rollback considerations. Do not deploy or run destructive database operations without explicit authorization.
 
 No calendar deadlines are imposed. Complete one small milestone at a time. The immediate next action is baseline verification, not a new schema migration.
-

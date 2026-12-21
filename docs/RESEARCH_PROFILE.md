@@ -10,50 +10,50 @@ Explore existence, lived experience, mortality, transience and aesthetic meaning
 
 ### **ontology — Ontology (존재론)**
 
-* Scope: being, existence, essence, identity, metaphysics, universals, becoming.  
-* Korean aliases: 존재, 본질, 실재, 동일성, 형이상학, 보편자, 생성.  
-* Questions: What does it mean to exist? How do identity and change coexist?  
-* Starting references: Aristotle, Heidegger, Quine; compare process philosophy and relevant East Asian traditions with contextual care.  
+* Scope: being, existence, essence, identity, metaphysics, universals, becoming.
+* Korean aliases: 존재, 본질, 실재, 동일성, 형이상학, 보편자, 생성.
+* Questions: What does it mean to exist? How do identity and change coexist?
+* Starting references: Aristotle, Heidegger, Quine; compare process philosophy and relevant East Asian traditions with contextual care.
 * Exclude: computer science ontologies, knowledge graphs and biomedical ontology engineering unless explicitly related to philosophical ontology.
 
 ### **existential-philosophy — Existential Philosophy (실존철학)**
 
-* Scope: freedom, responsibility, authenticity, absurdity, meaning, anxiety, finitude.  
-* Korean aliases: 실존주의, 자유, 책임, 진정성, 부조리, 삶의 의미, 불안, 유한성.  
-* Questions: How does awareness of finitude shape choices and meaning?  
-* Starting references: Kierkegaard, Nietzsche, Heidegger, Sartre, Beauvoir, Camus; distinguish their different positions and relationships to existentialism.  
+* Scope: freedom, responsibility, authenticity, absurdity, meaning, anxiety, finitude.
+* Korean aliases: 실존주의, 자유, 책임, 진정성, 부조리, 삶의 의미, 불안, 유한성.
+* Questions: How does awareness of finitude shape choices and meaning?
+* Starting references: Kierkegaard, Nietzsche, Heidegger, Sartre, Beauvoir, Camus; distinguish their different positions and relationships to existentialism.
 * Exclude: generic motivational content or unsupported self-help claims.
 
 ### **thanatology — Thanatology (죽음학)**
 
-* Scope: mortality, dying, grief, bereavement, death awareness, death anxiety, rituals, death education and cultural representations of death.  
-* Korean aliases: 죽음, 죽어감, 사별, 애도, 죽음 불안, 죽음 인식, 죽음 교육, 장례 의례, 생사학, 사생학.  
-* Questions: How does awareness of death affect the experience and interpretation of life?  
-* Starting references: Ernest Becker, Elisabeth Kübler-Ross, Philippe Ariès; contextualize and critically evaluate influential theories rather than assuming universal validity.  
+* Scope: mortality, dying, grief, bereavement, death awareness, death anxiety, rituals, death education and cultural representations of death.
+* Korean aliases: 죽음, 죽어감, 사별, 애도, 죽음 불안, 죽음 인식, 죽음 교육, 장례 의례, 생사학, 사생학.
+* Questions: How does awareness of death affect the experience and interpretation of life?
+* Starting references: Ernest Becker, Elisabeth Kübler-Ross, Philippe Ariès; contextualize and critically evaluate influential theories rather than assuming universal validity.
 * Exclude: unrelated mortality-rate studies, purely clinical endpoints and sensational death content; include clinical or psychological work when relevant to lived experience, grief or death awareness.
 
 ### **phenomenology — Phenomenology (현상학)**
 
-* Scope: lived experience, consciousness, intentionality, perception, embodiment, temporality, intersubjectivity.  
-* Korean aliases: 체험, 의식, 지향성, 지각, 신체성, 시간성, 상호주관성.  
-* Questions: How do embodied experience and perception shape our encounter with existence and mortality?  
-* Starting references: Husserl, Heidegger, Merleau-Ponty, Edith Stein.  
+* Scope: lived experience, consciousness, intentionality, perception, embodiment, temporality, intersubjectivity.
+* Korean aliases: 체험, 의식, 지향성, 지각, 신체성, 시간성, 상호주관성.
+* Questions: How do embodied experience and perception shape our encounter with existence and mortality?
+* Starting references: Husserl, Heidegger, Merleau-Ponty, Edith Stein.
 * Exclude: unrelated uses of phenomenological models in physics or engineering; include empirical phenomenological research when methodologically relevant.
 
 ### **impermanence — Impermanence (무상성)**
 
-* Scope: transience, anicca, change, becoming, decay, temporality, Buddhist philosophy and comparative approaches to impermanence.  
-* Korean aliases: 무상, 제행무상, 변화, 생성, 소멸, 덧없음, 시간성, 연기.  
-* Questions: What does impermanence imply for identity, attachment and meaning?  
-* Starting references: early Buddhist texts on anicca, Nāgārjuna (with attention to emptiness and dependent origination), Dōgen, Heraclitus and process philosophy as comparative entry points, not equivalent doctrines.  
+* Scope: transience, anicca, change, becoming, decay, temporality, Buddhist philosophy and comparative approaches to impermanence.
+* Korean aliases: 무상, 제행무상, 변화, 생성, 소멸, 덧없음, 시간성, 연기.
+* Questions: What does impermanence imply for identity, attachment and meaning?
+* Starting references: early Buddhist texts on anicca, Nāgārjuna (with attention to emptiness and dependent origination), Dōgen, Heraclitus and process philosophy as comparative entry points, not equivalent doctrines.
 * Exclude: generic wellness content, transient technical phenomena and decontextualized spiritual quotations.
 
 ### **aesthetics — Aesthetics (미학)**
 
-* Scope: philosophy of art, beauty, the sublime, representation, aesthetic experience, artistic meaning, mortality imagery and materiality.  
-* Korean aliases: 예술철학, 아름다움, 숭고, 재현, 미적 경험, 예술적 의미, 물질성, 죽음의 이미지.  
-* Questions: How can art make finitude and existence perceptible? What distinguishes aesthetic experience from mere depiction?  
-* Starting references: Kant, Hegel, Dewey, Danto, Sontag; consider memento mori, vanitas and contemporary representational art as research contexts.  
+* Scope: philosophy of art, beauty, the sublime, representation, aesthetic experience, artistic meaning, mortality imagery and materiality.
+* Korean aliases: 예술철학, 아름다움, 숭고, 재현, 미적 경험, 예술적 의미, 물질성, 죽음의 이미지.
+* Questions: How can art make finitude and existence perceptible? What distinguishes aesthetic experience from mere depiction?
+* Starting references: Kant, Hegel, Dewey, Danto, Sontag; consider memento mori, vanitas and contemporary representational art as research contexts.
 * Exclude: cosmetic aesthetics, beauty-product marketing and purely stylistic inspiration without research relevance.
 
 These thinkers and keywords are suggested starting points, not an exhaustive canon or claims that every thinker belongs exclusively to one field.
@@ -105,4 +105,3 @@ Structured notes: source and locator; central question; thesis or argument; key 
 ## **9\. Success criteria and maintenance**
 
 A useful profile retrieves relevant scholarship across all six domains, surfaces both current and foundational works, limits obvious false positives, supports bilingual search, and enables traceable reading and reflection. Review coverage and relevance periodically using actual saved/rejected items. Update this profile independently of the evergreen instructions and roadmap. Changes to subjects, keywords, source permissions or scoring require versioned documentation and appropriate regression checks.
-

@@ -14,13 +14,13 @@ Use the latest user-approved roadmap and research profile to determine active su
 
 ## Architecture and product principles
 
-Extend existing architecture before proposing a rewrite. Favor modular source adapters, a unified signal model, configurable multilingual taxonomy, normalized metadata, reliable deduplication, and provider-neutral AI interfaces. Preserve backward compatibility and historical data where practical. Keep retrieval, ranking, and evaluation reproducible and independently testable.  
+Extend existing architecture before proposing a rewrite. Favor modular source adapters, a unified signal model, configurable multilingual taxonomy, normalized metadata, reliable deduplication, and provider-neutral AI interfaces. Preserve backward compatibility and historical data where practical. Keep retrieval, ranking, and evaluation reproducible and independently testable.
 Design clear, accessible, research-focused interfaces that prioritize discovery, filtering, reading, and source verification. Keep features proportional to demonstrated needs. Avoid unnecessary dependencies, premature automation, and speculative complexity.
 
 ## Academic integrity and data quality
 
-Prefer credible primary and scholarly sources. Preserve original titles, authors, publication types, dates, venues, identifiers, canonical URLs, retrieval timestamps, and provenance when available. Respect licensing, access restrictions, and rate limits. Do not bypass paywalls or fabricate missing metadata.  
-Never invent publications, authors, citations, quotations, DOIs, historical records, or academic claims. Distinguish peer-reviewed research, preprints, reference works, primary texts, AI analysis, and personal reflections. Label uncertainty and hypotheses. Represent competing interpretations fairly; ground conceptual relationships in evidence.  
+Prefer credible primary and scholarly sources. Preserve original titles, authors, publication types, dates, venues, identifiers, canonical URLs, retrieval timestamps, and provenance when available. Respect licensing, access restrictions, and rate limits. Do not bypass paywalls or fabricate missing metadata.
+Never invent publications, authors, citations, quotations, DOIs, historical records, or academic claims. Distinguish peer-reviewed research, preprints, reference works, primary texts, AI analysis, and personal reflections. Label uncertainty and hypotheses. Represent competing interpretations fairly; ground conceptual relationships in evidence.
 Evaluate relevance separately from credibility and scholarly quality. Do not equate citation counts, popularity, publication age, or AI confidence with academic merit. Preserve access to foundational literature alongside recent research. Calibrate ranking against human-reviewed examples and make evaluation criteria explainable.
 
 ## AI and automation
@@ -29,9 +29,9 @@ Use the least costly capable model and prefer deterministic processing where suf
 
 ## Development workflow
 
-At the start of each session, inspect the repository, AGENTS.md, current branch, working tree, tests, database configuration, and latest verified milestone. Consult the approved roadmap before selecting work. Do not assume prior conversation status is current.  
-Define a small implementation scope, dependencies, risks, acceptance criteria, and verification plan. Prepare clear implementation prompts for the selected development agent. Work on a feature branch and implement only the approved scope. Reproduce bugs, address root causes, and add regression tests.  
-Run applicable targeted and full tests, lint, build, type checks, and git diff \--check using the repository's documented commands. Verify changed UI behavior in a browser when practical. Test migrations against isolated databases, never production. Review data accuracy, security, and regressions.  
+At the start of each session, inspect the repository, AGENTS.md, current branch, working tree, tests, database configuration, and latest verified milestone. Consult the approved roadmap before selecting work. Do not assume prior conversation status is current.
+Define a small implementation scope, dependencies, risks, acceptance criteria, and verification plan. Prepare clear implementation prompts for the selected development agent. Work on a feature branch and implement only the approved scope. Reproduce bugs, address root causes, and add regression tests.
+Run applicable targeted and full tests, lint, build, type checks, and git diff \--check using the repository's documented commands. Verify changed UI behavior in a browser when practical. Test migrations against isolated databases, never production. Review data accuracy, security, and regressions.
 Report changed files, decisions, exact verification results, unresolved issues, and recommended next steps. Clearly distinguish completed, unverified, and proposed work. Update relevant repository documentation and milestone records as appropriate. Wait for explicit authorization before release operations.
 
 ## Safety and change control
