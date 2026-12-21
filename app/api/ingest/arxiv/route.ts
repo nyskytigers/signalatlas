@@ -1,8 +1,12 @@
 // app/api/ingest/arxiv/route.ts
 import { NextResponse } from "next/server";
+import { requireAdminApiAuth } from "@/lib/auth/admin-next";
 import { runArxivIngest } from "@/lib/ingest/runArxivIngest";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const denied = requireAdminApiAuth(request);
+  if (denied) return denied;
+
   try {
     const result = await runArxivIngest();
     return NextResponse.json({ ok: true, ...result });

@@ -1,8 +1,12 @@
 // app/api/admin/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
+import { requireAdminApiAuth } from "@/lib/auth/admin-next";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdminApiAuth(request);
+  if (denied) return denied;
+
   try {
     const [labs, sources, items, latestRun] = await Promise.all([
       prisma.lab.count(),
@@ -32,7 +36,12 @@ export async function GET() {
       now: new Date().toISOString(),
     });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message =
+        process.env.NODE_ENV === "production"
+          ? "Internal server error."
+          : err instanceof Error
+            ? err.message
+            : String(err);
 
       return Response.json(
         {

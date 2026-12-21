@@ -4,9 +4,31 @@ import {
   getRecentIngestRuns,
   getSourceHealth,
 } from "@/lib/queries/admin";
-import { runIngestAction } from "./actions";
+import { isAdminSessionAuthenticated } from "@/lib/auth/admin-next";
+import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { logoutAdminAction, runIngestAction } from "./actions";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
+  const authenticated = await isAdminSessionAuthenticated();
+  if (!authenticated) {
+    const configured =
+      Boolean(process.env.ADMIN_LOGIN_SECRET?.trim()) &&
+      Boolean(process.env.ADMIN_SESSION_SECRET?.trim());
+
+    return (
+      <main className="utility-list">
+        <header className="feed-header">
+          <h1>Control Room</h1>
+          <p>Administrator authentication required.</p>
+        </header>
+
+        <AdminLoginForm configured={configured} />
+      </main>
+    );
+  }
+
   const [stats, runs, sources] = await Promise.all([
     getAdminStats(),
     getRecentIngestRuns(),
@@ -21,6 +43,10 @@ export default async function AdminPage() {
           <p>
             Manual ingest triggers, recent runs, and source health.
           </p>
+
+          <form action={logoutAdminAction} className="mt-2">
+            <button type="submit">Sign out</button>
+          </form>
         </header>
 
         <section className="utility-section">

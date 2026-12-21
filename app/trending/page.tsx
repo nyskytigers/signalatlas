@@ -2,6 +2,8 @@
 import FeedList from "@/components/feed/FeedList";
 import { getTrendingItems } from "@/lib/queries/trending";
 
+export const dynamic = "force-dynamic";
+
 export default async function TrendingPage() {
   const items = await getTrendingItems();
 
