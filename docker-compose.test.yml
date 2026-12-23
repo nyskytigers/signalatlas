@@ -1,0 +1,25 @@
+services:
+  db-test:
+    image: pgvector/pgvector:pg16
+    container_name: signalatlas_test_db
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${TEST_POSTGRES_USER:-signalatlas_test}
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?TEST_POSTGRES_PASSWORD must be set (for example via --env-file .env.test)}
+      POSTGRES_DB: ${TEST_POSTGRES_DB:-signalatlas_test}
+    ports:
+      - "127.0.0.1:${TEST_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - signalatlas_test_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${TEST_POSTGRES_USER:-signalatlas_test} -d ${TEST_POSTGRES_DB:-signalatlas_test}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  signalatlas_test_pgdata:
